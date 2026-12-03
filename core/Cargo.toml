@@ -1,6 +1,8 @@
 [workspace]
 resolver = "2"
-members = ["sophia-core", "ffi"]
+members = ["sophia-core", "ffi", "wasm"]
+# The Mac build (tools/build.sh) skips the browser engine; tools/build-wasm.sh builds it.
+default-members = ["sophia-core", "ffi"]
 
 [workspace.package]
 version = "0.1.0"

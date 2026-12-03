@@ -18,7 +18,8 @@ Requirements: Chrome (or another Chromium browser) with Manifest V3. Nothing to 
 | Path | What it is |
 |---|---|
 | `sophia/manifest.json` | Manifest V3 entry |
-| `sophia/content/content.js` | The in-page panel (Shadow DOM), local engine, drawer |
+| `sophia/content/content.js` | The in-page panel (Shadow DOM), local fallback checks, drawer |
+| `sophia/engine/` | The grammar engine: `sophia.wasm` (Harper + Sophia's linters, built from `core/`), its loader and tests |
 | `sophia/popup/` | Toolbar popup: paste-and-analyze, quick settings, theme |
 | `sophia/options/` | Full settings page |
 | `sophia/data/quotes.json` | Quotes shown in the panel |
@@ -39,8 +40,16 @@ thesaurus, drawer, dusk mode, and the System theme.
 `localAnalyze` and the empty `aiAnalyze` seam. That split is also what lets the planned macOS
 writing layer share the same engine.
 
-Known gaps: the spelling list is a small hand-written map rather than a full dictionary, and
-the density and quote data could grow.
+**Grammar and spelling come from the same engine as the Mac app.** `engine/sophia.wasm` is
+Harper plus Sophia's curated linters, compiled from `core/` to WebAssembly. It runs in the
+service worker, offline, and its results match the native build. If it ever fails to load, the
+panel falls back to the small local checks in `content.js`.
+
+- Rebuild it: `tools/build-wasm.sh` (needs `rustup target add wasm32-unknown-unknown`). The
+  `.wasm` (about 14 MB) is committed, so loading unpacked still needs no build step.
+- Test it: `node --test extension/sophia/engine/engine.test.mjs`
+
+Known gaps: the density and quote data could grow.
 
 ## License
 
