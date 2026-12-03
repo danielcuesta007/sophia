@@ -1,4 +1,20 @@
+<p align="center">
+  <img src="assets/banner.png" alt="Sophia: write clearly, keep every word your own" width="100%">
+</p>
+
 # Sophia
+
+<p align="center">
+  <a href="https://sophia-writing.pages.dev">Website</a> | <a href="extension/README.md">Chrome extension</a> | <a href="https://github.com/danielcuesta007/sophia/discussions">Discussions</a>
+</p>
+<p align="center">
+  <a href="https://sophia-writing.pages.dev"><img src="https://img.shields.io/badge/Website-sophia--writing.pages.dev-5f6c4a?style=for-the-badge" alt="Website"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-b4c290?style=for-the-badge" alt="License: MIT"></a>
+  <img src="https://img.shields.io/badge/Status-Preview-141414?style=for-the-badge" alt="Status: preview">
+  <img src="https://img.shields.io/badge/Chrome-Manifest%20V3-5f6c4a?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Chrome, Manifest V3">
+  <img src="https://img.shields.io/badge/macOS-in%20development-545454?style=for-the-badge&logo=apple&logoColor=white" alt="macOS app in development">
+  <a href="https://danielcuesta007.com"><img src="https://img.shields.io/badge/Built%20by-DC%20Labs-5f6c4a?style=for-the-badge" alt="Built by DC Labs"></a>
+</p>
 
 > **Preview.** Sophia is still in development. What is here, and the site at
 > https://sophia-writing.pages.dev, is an early preview version: expect rough edges and changes.
@@ -6,12 +22,29 @@
 A writing companion from DC Labs that keeps your words on your machine. Spelling, grammar and
 better word choices, checked where you write, with no account, no API key and no network calls.
 
-- **Sophia for Chrome** (`extension/`): select text on any page, or type in any text box. Available
-  now as an unpacked extension; see [extension/README.md](extension/README.md).
-- **Sophia for Mac** (the rest of this repo, the app is "Sophia Write"): an ambient, system-wide
-  writing layer for macOS. Errors are detected by a deterministic Rust engine (Harper), rewrites
-  come from Apple's on-device foundation model. In development: Phase 1 ambient core + Phase 2
-  rewrite (⌘⇧K) built; live dogfood running. No download yet; build it from source below.
+<table>
+<tr><td><b>Sophia for Chrome</b></td><td>Select text on any page, or type in any text box. Spelling and grammar fixes, better word choices and a word-density read. Available now as an unpacked extension (<a href="extension/README.md">install</a>).</td></tr>
+<tr><td><b>Sophia for Mac</b></td><td>An ambient, system-wide writing layer ("Sophia Write"). Errors come from a deterministic Rust engine (Harper); rewrites come from Apple's on-device foundation model (⌘⇧K). In development; build it from source below.</td></tr>
+<tr><td><b>Nothing leaves your machine</b></td><td>No account, no API key, no network calls for checking. The extension's one outbound request is the Google Fonts stylesheet, with system fonts as fallback.</td></tr>
+<tr><td><b>Predictable checks</b></td><td>A rules engine you can read, plus Sophia's confusion-pair linters and a personal dictionary, so the same sentence gets the same answer every time.</td></tr>
+</table>
+
+## Get started with Claude Code
+
+Open Claude Code (or Codex, or Hermes) in an empty folder and paste:
+
+```
+Clone https://github.com/danielcuesta007/sophia.git into this folder. Read README.md,
+CONTRIBUTING.md and extension/README.md. Load the Chrome extension unpacked for me, then
+build the Mac app with tools/build.sh and tell me what passed before changing anything.
+```
+
+## Community
+
+Questions and ideas go in [Discussions](https://github.com/danielcuesta007/sophia/discussions);
+bugs go in [Issues](https://github.com/danielcuesta007/sophia/issues). Please read the
+[code of conduct](CODE_OF_CONDUCT.md) and [CONTRIBUTING](CONTRIBUTING.md); security reports go
+privately through the Security tab ([SECURITY.md](SECURITY.md)).
 
 **Website:** https://sophia-writing.pages.dev (source in `site/`).
 
