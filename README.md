@@ -156,6 +156,13 @@ The insertion engine is vendored verbatim from
 [Cadence](https://github.com/danielcuesta007/cadence) (MIT). Grammar checking by
 [Harper](https://crates.io/crates/harper-core) (Apache-2.0).
 
+## Built with
+
+Sophia is designed and directed by Daniel J. Cuesta, with AI coding agents doing much of the hands-on work:
+
+- **Claude Code** (Anthropic): most of the code, plus a written "Review by Claude" on most pull requests.
+- **Codex** (OpenAI): independent "Review by Codex" passes on pull requests.
+
 ---
 
 Built by DC Labs, a Daniel J. Cuesta company.
