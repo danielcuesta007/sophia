@@ -1,5 +1,7 @@
 'use strict';
 
+import { createEngine, toCorrections } from './engine/engine.js';
+
 // Generate the Sophia "S" icon dynamically using OffscreenCanvas.
 // This runs once on install/startup so the extension icon shows the serif S
 // without needing hand-crafted PNG files.
@@ -44,3 +46,27 @@ function setDynamicIcon() {
 
 chrome.runtime.onInstalled.addListener(setDynamicIcon);
 chrome.runtime.onStartup.addListener(setDynamicIcon);
+
+// ── Grammar engine ─────────────────────────────────────────────────────────
+// Harper + Sophia's curated linters, compiled from core/ to engine/sophia.wasm.
+// Loaded once on first use; a failure resets it so the next request retries, and the
+// content script falls back to its local checks meanwhile.
+
+let enginePromise = null;
+function getEngine() {
+  if (!enginePromise) {
+    enginePromise = fetch(chrome.runtime.getURL('engine/sophia.wasm'))
+      .then((r) => r.arrayBuffer())
+      .then(createEngine)
+      .catch((err) => { enginePromise = null; throw err; });
+  }
+  return enginePromise;
+}
+
+chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+  if (!msg || msg.type !== 'SOPHIA_LINT') return false;
+  getEngine()
+    .then((engine) => sendResponse({ ok: true, corrections: toCorrections(engine.lint(msg.text || '')) }))
+    .catch((err) => { enginePromise = null; sendResponse({ ok: false, error: String(err) }); });
+  return true; // async response
+});

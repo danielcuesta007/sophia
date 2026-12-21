@@ -1,0 +1,5 @@
+# The browser build has no OS randomness API. Harper's tagger pulls in getrandom 0.3
+# (via burn/rand) only to seed weight init it never uses at inference time, so
+# sophia-wasm supplies a small custom source instead of a JS-glue dependency.
+[target.wasm32-unknown-unknown]
+rustflags = ['--cfg', 'getrandom_backend="custom"']

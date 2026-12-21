@@ -1453,6 +1453,27 @@
              density, tone, humanness, wordChoice, corrections };
   }
 
+  // Grammar and spelling from the engine (Harper, via the service worker). Resolves to
+  // null if the engine is unavailable, so the panel keeps the local checks instead.
+  function engineCorrections(text) {
+    return new Promise((resolve) => {
+      try {
+        chrome.runtime.sendMessage({ type: 'SOPHIA_LINT', text }, (r) => {
+          if (chrome.runtime.lastError || !r || !r.ok) return resolve(null);
+          resolve(r.corrections.map(({ type, text: t }) => ({ type, text: t })));
+        });
+      } catch (_) { resolve(null); }
+    });
+  }
+
+  async function analyzeFull(text) {
+    const result = analyze(text);
+    const fromEngine = await engineCorrections(text);
+    if (fromEngine) result.corrections = fromEngine;
+    result.engine = fromEngine ? 'harper' : 'local';
+    return result;
+  }
+
   // ── Render analysis results into the panel sections ─────────────────────
   function renderResults(r) {
     // I. Corrections
@@ -1462,7 +1483,7 @@
       : r.corrections.map(c => `
           <div class="correction-item c-${c.type}">
             <span class="c-dot"></span>
-            <span class="c-text">${c.text}</span>
+            <span class="c-text">${esc(c.text)}</span>
           </div>`).join('');
 
     // II. Word choice
@@ -2511,8 +2532,8 @@
     waveEl.classList.add('active');
     setBubbleWorking(true);
     // Run analysis on the next tick so the wave animation has time to render.
-    setTimeout(() => {
-      const result = analyze(currentText);
+    setTimeout(async () => {
+      const result = await analyzeFull(currentText);
       lastAnalysis = result;
       chrome.storage.local.set({ 'sophia-last-analysis': result });
       renderResults(result);
@@ -2570,10 +2591,11 @@
       return true;
     }
     if (msg.type === 'ANALYZE_TEXT') {
-      const result = analyze(msg.text || '');
-      lastAnalysis = result;
-      chrome.storage.local.set({ 'sophia-last-analysis': result });
-      sendResponse({ result });
+      analyzeFull(msg.text || '').then((result) => {
+        lastAnalysis = result;
+        chrome.storage.local.set({ 'sophia-last-analysis': result });
+        sendResponse({ result });
+      });
       return true;
     }
     if (msg.type === 'SET_BUBBLE') {
