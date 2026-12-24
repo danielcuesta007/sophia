@@ -111,6 +111,16 @@ or silently expand contractions (voice guard). Nothing applies until Accept.
 Suggestion cards also gain a "Why?" button — the model explains the rule in one
 sentence, on demand.
 
+## Tests
+
+```sh
+(cd site && npm test)                       # the website
+node --test "extension/**/*.test.mjs"       # the Chrome extension (Node 21 or newer)
+(cd core && cargo test --release)           # the Rust engine
+```
+
+All three run on every pull request (`.github/workflows/tests.yml`).
+
 ## Website
 
 ```sh
