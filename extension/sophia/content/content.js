@@ -485,7 +485,15 @@
     .c-dot { width: 7px; height: 7px; border-radius: 50%; flex: none; margin-top: 4px; }
     .c-spell  .c-dot  { background: var(--terra); }
     .c-grammar .c-dot { background: var(--lapis); }
-    .c-text { color: var(--ink-soft); }
+    .c-text { color: var(--ink-soft); flex: 1; }
+    .c-add {
+      flex: none; appearance: none; background: none; cursor: pointer;
+      border: 1px solid var(--stone-200); border-radius: 3px; padding: 3px 8px;
+      font-family: inherit; font-size: 11px; font-weight: 500; color: var(--stone-600);
+      transition: background .15s, color .15s;
+    }
+    .c-add:hover { background: var(--stone-200); color: var(--ink); }
+    .c-add:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 
     /* Synonyms */
     .synonym-row {
@@ -1482,7 +1490,7 @@
       try {
         chrome.runtime.sendMessage({ type: 'SOPHIA_LINT', text }, (r) => {
           if (chrome.runtime.lastError || !r || !r.ok) return resolve(null);
-          resolve(r.corrections.map(({ type, text: t }) => ({ type, text: t })));
+          resolve(r.corrections.map(({ type, text: t, word }) => ({ type, text: t, word })));
         });
       } catch (_) { resolve(null); }
     });
@@ -1496,6 +1504,26 @@
     return result;
   }
 
+  // ── Personal dictionary ─────────────────────────────────────────────────
+  // The service worker owns the writes (see dictionary.js); this page keeps a copy to check
+  // against, updated live from storage.
+  let dictWords = new Set();
+  const sameWord = (a, b) => a.toLowerCase() === b.toLowerCase();
+  function setDictionary(dict) {
+    const terms = dict && Array.isArray(dict.terms) ? dict.terms : [];
+    dictWords = new Set(terms.map((e) => String((e && e.term) || '').trim().toLowerCase()));
+  }
+  function addToDictionary(word) {
+    dictWords.add(word.toLowerCase()); // no flash of the same flag while the write lands
+    try {
+      chrome.runtime.sendMessage({ type: 'SOPHIA_DICT_ADD', word }, () => void chrome.runtime.lastError);
+    } catch (_) { /* extension was reloaded; the word stays quiet on this page */ }
+  }
+  chrome.storage.local.get('sophia-dictionary', (d) => setDictionary(d['sophia-dictionary']));
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === 'local' && changes['sophia-dictionary']) setDictionary(changes['sophia-dictionary'].newValue);
+  });
+
   // ── Render analysis results into the panel sections ─────────────────────
   function renderResults(r) {
     // I. Corrections
@@ -1506,7 +1534,13 @@
           <div class="correction-item c-${c.type}">
             <span class="c-dot"></span>
             <span class="c-text">${esc(c.text)}</span>
+            ${c.word ? `<button class="c-add" data-word="${esc(c.word)}">Add to dictionary</button>` : ''}
           </div>`).join('');
+    fixesEl.querySelectorAll('.c-add').forEach((btn) => btn.addEventListener('click', () => {
+      addToDictionary(btn.dataset.word);
+      r.corrections = r.corrections.filter((c) => !c.word || !sameWord(c.word, btn.dataset.word));
+      renderResults(r);
+    }));
 
     // II. Word choice
     const repsEl = shadow.getElementById('sophia-reps');
@@ -1760,6 +1794,8 @@
     .tc-btn:hover { background: #eceae3; }
     .tc-btn.accept { background: #76845e; color: #fff; border-color: #76845e; }
     .tc-btn.accept:hover { background: #5f6c4a; }
+    .tc-btn.tc-add { width: 100%; margin-top: 7px; background: none; }
+    .tc-btn.tc-add:hover { background: #eceae3; }
   `;
   const tipWrapper = document.createElement('div');
   tipWrapper.innerHTML = `
@@ -1774,6 +1810,7 @@
         <button class="tc-btn accept" id="tc-accept">Accept</button>
         <button class="tc-btn" id="tc-dismiss">Dismiss</button>
       </div>
+      <button class="tc-btn tc-add" id="tc-add">Add to dictionary</button>
     </div>
   `;
   tipShadow.appendChild(tipStyleEl);
@@ -1823,9 +1860,24 @@
     hideInlineTip();
   });
 
+  tipShadow.getElementById('tc-add').addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (tipTarget) {
+      const word = tipTarget.textContent;
+      addToDictionary(word);
+      document.querySelectorAll('[data-sophia-spell]').forEach((s) => {
+        if (sameWord(s.textContent, word)) s.replaceWith(document.createTextNode(s.textContent));
+      });
+    }
+    hideInlineTip();
+  });
+
   // Hide tip when clicking elsewhere
   document.addEventListener('click', (e) => {
     if (!tipTarget) return;
+    // This runs before the card's own buttons do. A click inside the card arrives here as its
+    // host element, and hiding it now would leave Accept, Dismiss and Add nothing to act on.
+    if (e.target === tipHost) return;
     if (e.target && e.target.dataset && e.target.dataset.sophiaSpell) return;
     hideInlineTip();
   }, true);
@@ -1905,7 +1957,7 @@
       const matches = [];
       while ((m = wordRe.exec(text)) !== null) {
         const w = m[1].toLowerCase();
-        if (SPELL_DICT[w]) matches.push({ idx: m.index, len: m[0].length, word: m[0], fix: SPELL_DICT[w] });
+        if (SPELL_DICT[w] && !dictWords.has(w)) matches.push({ idx: m.index, len: m[0].length, word: m[0], fix: SPELL_DICT[w] });
       }
       if (!matches.length) continue;
 
@@ -1938,7 +1990,7 @@
     const seen   = new Set();
     for (const w of words) {
       const lc = w.toLowerCase();
-      if (SPELL_DICT[lc] && !seen.has(lc)) {
+      if (SPELL_DICT[lc] && !dictWords.has(lc) && !seen.has(lc)) {
         seen.add(lc);
         issues.push({ word: w, fix: SPELL_DICT[lc] });
       }
@@ -2021,7 +2073,23 @@
       row.appendChild(wrong);
       row.appendChild(arrow);
       row.appendChild(right);
+      const add = document.createElement('button');
+      Object.assign(add.style, {
+        appearance: 'none', border: '1px solid #dddbd0', background: '#fff',
+        color: '#3a3a32', fontFamily: 'inherit', fontSize: '10.5px', fontWeight: '600',
+        padding: '3px 8px', borderRadius: '3px', cursor: 'pointer', flexShrink: '0',
+      });
+      add.textContent = 'Add';
+      add.title = 'Add to dictionary';
+      add.setAttribute('aria-label', `Add ${word} to dictionary`);
+      add.addEventListener('click', () => {
+        addToDictionary(word);
+        row.remove();
+        if (card.childElementCount === 1) { card.remove(); taIssueHosts.delete(ta); }
+      });
+
       row.appendChild(btn);
+      row.appendChild(add);
       card.appendChild(row);
     }
 

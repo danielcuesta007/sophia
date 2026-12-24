@@ -1,6 +1,7 @@
 'use strict';
 
 import { createEngine, toCorrections } from './engine/engine.js';
+import { DICT_KEY, addTerm, termsOf } from './dictionary.js';
 
 // Generate the Sophia "S" icon dynamically using OffscreenCanvas.
 // This runs once on install/startup so the extension icon shows the serif S
@@ -65,8 +66,31 @@ function getEngine() {
 
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (!msg || msg.type !== 'SOPHIA_LINT') return false;
-  getEngine()
-    .then((engine) => sendResponse({ ok: true, corrections: toCorrections(engine.lint(msg.text || '')) }))
+  Promise.all([getEngine(), readDictionary()])
+    .then(([engine, dict]) => {
+      const issues = engine.lint(msg.text || '', { dictionary: termsOf(dict) });
+      sendResponse({ ok: true, corrections: toCorrections(issues) });
+    })
     .catch((err) => { enginePromise = null; sendResponse({ ok: false, error: String(err) }); });
+  return true; // async response
+});
+
+// ── Personal dictionary ────────────────────────────────────────────────────
+
+async function readDictionary() {
+  return (await chrome.storage.local.get(DICT_KEY))[DICT_KEY];
+}
+
+// One write at a time: two quick "Add to dictionary" clicks must not overwrite each other.
+let dictWrites = Promise.resolve();
+
+chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+  if (!msg || msg.type !== 'SOPHIA_DICT_ADD') return false;
+  dictWrites = dictWrites
+    .then(async () => {
+      await chrome.storage.local.set({ [DICT_KEY]: addTerm(await readDictionary(), msg.word) });
+      sendResponse({ ok: true });
+    })
+    .catch((err) => sendResponse({ ok: false, error: String(err) }));
   return true; // async response
 });
