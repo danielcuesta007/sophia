@@ -71,8 +71,9 @@ test('the site never promises a Mac download that does not exist', () => {
   for (const step of ['chrome://extensions', 'Developer mode', 'Load unpacked', 'extension › sophia']) assert.ok(home.includes(step), step);
 });
 
-test('privacy claims match on every page, including the one outbound font request', () => {
-  assert.match(home, /Google Fonts/); assert.match(legal, /Google Fonts/);
+test('privacy claims match on every page, and the extension asks nothing of any outside server', () => {
+  assert.doesNotMatch(home + legal, /Google Fonts/);
+  assert.match(home, /makes no network requests at all/); assert.match(legal, /makes no network requests/);
   assert.match(legal, /no networking code/); assert.match(home, /never leaves your Mac/);
   for (const page of Object.values(pages)) assert.match(page, /not affiliated with/);
 });

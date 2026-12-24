@@ -27,14 +27,35 @@
   const MIN_W = 300, MAX_W = 680;
   const MIN_H = 160, MAX_H = 700;
 
+  // ── Panel fonts ─────────────────────────────────────────────────────────
+  // Chrome ignores @font-face inside a shadow root, so the panel's fonts are added to the page
+  // instead, the first time the panel opens. They go in under names of our own ("Sophia Serif",
+  // "Sophia Sans"), so a page that uses the same typefaces keeps its own, and as bytes, so the
+  // page's font rules (CSP font-src) can't block them. If one fails, the panel keeps the system font.
+  const PANEL_FONTS = [
+    ['Sophia Serif', 'cormorant-garamond-normal-latin.woff2',     'normal', '300 700'],
+    ['Sophia Serif', 'cormorant-garamond-italic-latin.woff2',     'italic', '300 700'],
+    ['Sophia Sans',  'hanken-grotesk-normal-latin.woff2',         'normal', '100 900'],
+  ];
+  let fontsAsked = false;
+  function loadPanelFonts() {
+    if (fontsAsked) return;
+    fontsAsked = true;
+    for (const [family, file, style, weight] of PANEL_FONTS) {
+      fetch(chrome.runtime.getURL('fonts/' + file))
+        .then((r) => r.arrayBuffer())
+        .then((bytes) => new FontFace(family, bytes, { style, weight }).load())
+        .then((face) => document.fonts.add(face))
+        .catch(() => {});
+    }
+  }
+
   // ─────────────────────────────────────────────────────────────────────────
   //  Shadow DOM CSS
   //  Custom properties are declared on .panel so they cascade to all
   //  children within the shadow. Nothing leaks onto the host page.
   // ─────────────────────────────────────────────────────────────────────────
   const SHADOW_CSS = `
-    @import url('${chrome.runtime.getURL("fonts/fonts.css")}');
-
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     :host { all: initial; display: block; }
 
@@ -100,7 +121,7 @@
       --shadow-c:   rgba(20,15,5,.17);
 
       /* ── Visual ── */
-      font-family: "Hanken Grotesk", system-ui, sans-serif;
+      font-family: "Sophia Sans", system-ui, sans-serif;
       font-size: 14px;
       color: var(--ink);
       -webkit-font-smoothing: antialiased;
@@ -220,7 +241,7 @@
     .menu-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 
     .mark {
-      font-family: "Cormorant Garamond", "Times New Roman", Georgia, serif;
+      font-family: "Sophia Serif", "Times New Roman", Georgia, serif;
       font-weight: 400;
       font-size: 19px;
       letter-spacing: .01em;
@@ -321,7 +342,7 @@
       margin-bottom: 8px;
     }
     .preview-text {
-      font-family: "Cormorant Garamond", "Times New Roman", Georgia, serif;
+      font-family: "Sophia Serif", "Times New Roman", Georgia, serif;
       font-size: 17px;
       line-height: 1.5;
       color: var(--ink-soft);
@@ -345,7 +366,7 @@
       appearance: none;
       border: none;
       cursor: pointer;
-      font-family: "Hanken Grotesk", system-ui, sans-serif;
+      font-family: "Sophia Sans", system-ui, sans-serif;
       font-weight: 600;
       font-size: 13px;
       letter-spacing: .04em;
@@ -408,7 +429,7 @@
       gap: 8px;
     }
     .block h3 .n {
-      font-family: "Cormorant Garamond", Georgia, serif;
+      font-family: "Sophia Serif", Georgia, serif;
       font-weight: 500;
       font-size: 14px;
       letter-spacing: 0;
@@ -514,7 +535,7 @@
       display: flex; flex-direction: column; align-items: center; gap: 3px;
     }
     .metric-val {
-      font-family: "Cormorant Garamond", Georgia, serif;
+      font-family: "Sophia Serif", Georgia, serif;
       font-size: 22px; font-weight: 400; color: var(--ink); line-height: 1;
     }
     .metric-lab {
@@ -599,7 +620,7 @@
     .drawer-close:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 
     .greeting {
-      font-family: "Cormorant Garamond", Georgia, serif;
+      font-family: "Sophia Serif", Georgia, serif;
       font-weight: 300; font-size: 22px; line-height: 1.2;
       color: var(--ink); letter-spacing: .005em;
     }
@@ -611,7 +632,7 @@
       border-bottom: 1px solid var(--stone-200);
     }
     .quote-text {
-      font-family: "Cormorant Garamond", Georgia, serif;
+      font-family: "Sophia Serif", Georgia, serif;
       font-style: italic; font-weight: 300;
       font-size: 15.5px; line-height: 1.45; color: var(--ink-soft);
     }
@@ -650,7 +671,7 @@
       border-radius: 3px; padding: 8px 9px;
     }
     .ov-num {
-      font-family: "Cormorant Garamond", Georgia, serif;
+      font-family: "Sophia Serif", Georgia, serif;
       font-size: 21px; font-weight: 400; line-height: 1.05; color: var(--ink);
     }
     .ov-num small { font-size: 11px; color: var(--stone-600); font-family: inherit; }
@@ -1278,6 +1299,7 @@
     currentText    = text    || currentText    || '';
     currentElement = el      || currentElement || null;
     panelVisible   = true;
+    loadPanelFonts();
 
     previewEl.textContent = currentText || '';
     if (currentText) {

@@ -34,9 +34,19 @@ test('extension surfaces no longer reference Google Fonts', async () => {
   }
 });
 
-test('the panel requests the local stylesheet through the extension URL', async () => {
+// Chrome ignores @font-face inside a shadow root, so an @import there quietly gives the panel a system font.
+test('the panel adds its bundled fonts to the page, under names of its own', async () => {
   const content = await readFile(new URL('content/content.js', extensionRoot), 'utf8');
-  assert.match(content, /chrome\.runtime\.getURL\("fonts\/fonts\.css"\)/);
+  assert.doesNotMatch(content, /@import|@font-face \{/);
+  const list = content.match(/const PANEL_FONTS = \[([\s\S]*?)\n  \];/)[1];
+  const fonts = [...list.matchAll(/\['([^']+)',\s*'([^']+\.woff2)'/g)];
+  assert.equal(fonts.length, 3);
+  const panelCss = content.slice(content.indexOf('const SHADOW_CSS'), content.indexOf('PANEL_HTML'));
+  for (const [, family, file] of fonts) {
+    await access(new URL(file, fontsCssUrl));
+    assert.ok(panelCss.includes(`"${family}"`), `${family} is used by the panel`);
+  }
+  assert.doesNotMatch(panelCss, /"(Cormorant Garamond|Hanken Grotesk)"/, "the page's own fonts are never borrowed");
 
   const manifest = JSON.parse(await readFile(new URL('manifest.json', extensionRoot), 'utf8'));
   const resources = manifest.web_accessible_resources.flatMap((entry) => entry.resources);
