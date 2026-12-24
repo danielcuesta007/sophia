@@ -25,7 +25,7 @@ better word choices, checked where you write, with no account, no API key and no
 <table>
 <tr><td><b>Sophia for Chrome</b></td><td>Select text on any page, or type in any text box. Spelling and grammar fixes, better word choices and a word-density read. Available now as an unpacked extension (<a href="extension/README.md">install</a>).</td></tr>
 <tr><td><b>Sophia for Mac</b></td><td>An ambient, system-wide writing layer ("Sophia Write"). Errors come from a deterministic Rust engine (Harper); rewrites come from Apple's on-device foundation model (⌘⇧K). In development; build it from source below.</td></tr>
-<tr><td><b>Nothing leaves your machine</b></td><td>No account, no API key, no network calls for checking. The extension's one outbound request is the Google Fonts stylesheet, with system fonts as fallback.</td></tr>
+<tr><td><b>Nothing leaves your machine</b></td><td>No account, no API key and no network calls. The extension's fonts are bundled with it.</td></tr>
 <tr><td><b>Predictable checks</b></td><td>A rules engine you can read, plus Sophia's confusion-pair linters and a personal dictionary, so the same sentence gets the same answer every time.</td></tr>
 </table>
 
