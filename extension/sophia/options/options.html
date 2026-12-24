@@ -218,6 +218,20 @@
     .toggle-wrap input:checked ~ .toggle-track { background: var(--sage); }
     .toggle-wrap input:checked ~ .toggle-thumb { transform: translateX(18px); }
 
+    /* ── Personal dictionary ── */
+    .dict-form { display: flex; align-items: center; gap: 8px; flex: none; }
+    .dict-list { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; }
+    .dict-list li {
+      display: flex; align-items: center; gap: 6px; font-size: 13px;
+      border: 1px solid var(--stone-200); border-radius: 4px; padding: 4px 4px 4px 10px;
+    }
+    .dict-list .empty { border: none; padding: 0; color: var(--stone-400); font-style: italic; }
+    .dict-list button {
+      appearance: none; border: none; background: none; cursor: pointer; border-radius: 3px;
+      color: var(--stone-600); font: inherit; font-size: 12px; padding: 2px 6px;
+    }
+    .dict-list button:hover { background: var(--stone-200); color: var(--ink); }
+
     /* ── Disabled row ── */
     .row.disabled { opacity: .5; pointer-events: none; }
     .coming-tag {
@@ -409,6 +423,38 @@
 
   </div><!-- /sections-grid -->
 
+  <!-- Personal dictionary — full width -->
+  <div class="sections-full">
+    <div class="section">
+      <div class="section-label">Personal dictionary</div>
+      <div class="section-card">
+        <div class="row">
+          <div class="row-text">
+            <div class="row-title">Words I should leave alone</div>
+            <div class="row-desc">Names and terms added here are never flagged. To share words with Sophia for Mac,
+              import or export its file: <code>~/.config/sophia/dictionary.json</code>.</div>
+          </div>
+          <form class="dict-form" id="dict-form">
+            <input class="name-input" id="dict-input" type="text" aria-label="Word to add"
+                   placeholder="Add a word" maxlength="100" autocomplete="off" spellcheck="false">
+            <button class="save-btn" type="submit">Add</button>
+          </form>
+        </div>
+        <div class="row">
+          <ul class="dict-list" id="dict-list"></ul>
+        </div>
+        <div class="row">
+          <div class="row-text"><div class="row-desc" id="dict-status" role="status"></div></div>
+          <div class="dict-form">
+            <input type="file" id="dict-file" accept=".json,application/json" hidden>
+            <button class="save-btn" type="button" id="dict-import">Import</button>
+            <button class="save-btn" type="button" id="dict-export">Export</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- AI (locked) — full width -->
   <div class="sections-full">
     <div class="section">
@@ -435,5 +481,6 @@
 </div>
 
 <script src="options.js"></script>
+<script type="module" src="dictionary-page.js"></script>
 </body>
 </html>

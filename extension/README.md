@@ -21,6 +21,7 @@ Requirements: Chrome (or another Chromium browser) with Manifest V3. Nothing to 
 | `sophia/content/content.js` | The in-page panel (Shadow DOM), local fallback checks, drawer |
 | `sophia/engine/index.js` | Counts, readability, density, tone and basic checks (no DOM, no network) |
 | `sophia/engine/` | The grammar engine: `sophia.wasm` (Harper + Sophia's linters, built from `core/`), its loader and tests |
+| `sophia/dictionary.js` | The personal dictionary: pure functions, same JSON shape as the Mac app |
 | `sophia/popup/` | Toolbar popup: paste-and-analyze, quick settings, theme |
 | `sophia/options/` | Full settings page |
 | `sophia/data/quotes.json` | Quotes shown in the panel |
@@ -49,6 +50,11 @@ panel falls back to the small local checks in `engine/index.js`.
 - Rebuild it: `tools/build-wasm.sh` (needs `rustup target add wasm32-unknown-unknown`). The
   `.wasm` (about 14 MB) is committed, so loading unpacked still needs no build step.
 - Test everything in the extension: `node --test "extension/**/*.test.mjs"`
+
+**Personal dictionary.** "Add to dictionary" on a spelling suggestion stores the word in
+`chrome.storage.local` under `sophia-dictionary`. The settings page lists, removes, imports and
+exports words. The file has the same shape as the Mac app's `~/.config/sophia/dictionary.json`;
+the two are not synced, so moving words between them is an import or an export.
 
 Known gaps: the density and quote data could grow.
 

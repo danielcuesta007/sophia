@@ -57,11 +57,13 @@ export async function createEngine(wasmBytes) {
   };
 }
 
-/** Map engine issues to the panel's correction rows ({type, text}). Pure. */
+/** Map engine issues to the panel's correction rows ({type, text, word?}). Pure. */
 export function toCorrections(issues) {
   return issues.map((i) => {
     const type = /spell/i.test(i.kind) ? 'spell' : 'grammar';
     const fix = i.replacement != null && i.replacement !== '' ? ` Try "${i.replacement}".` : '';
-    return { type, text: `"${i.anchor_text}": ${i.message}${fix}`, start: i.start, end: i.end };
+    const row = { type, text: `"${i.anchor_text}": ${i.message}${fix}`, start: i.start, end: i.end };
+    if (type === 'spell') row.word = i.anchor_text; // what "Add to dictionary" would add
+    return row;
   });
 }
