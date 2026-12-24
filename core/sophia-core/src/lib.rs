@@ -8,6 +8,7 @@
 
 pub mod confusions;
 pub mod diff;
+pub mod placement;
 
 use std::sync::{Mutex, OnceLock};
 
@@ -17,6 +18,7 @@ use harper_core::{remove_overlaps, Dialect, Document};
 use serde::{Deserialize, Serialize};
 
 use confusions::{ItsIts, WeatherWhether, YourYoure};
+use placement::{is_time_word_false_alarm, shrink_where_crowded, MisplacedTomorrow};
 
 /// One detected issue — the wire subset of the blueprint §19 `Issue` model.
 #[derive(Serialize)]
@@ -102,9 +104,14 @@ pub fn lint_text(text: &str, opts: &LintOptions) -> Vec<u8> {
         .lock()
         .map(|mut group| group.lint(&document))
         .unwrap_or_default();
+    // Before overlaps are resolved, so a false alarm can't hide a real issue.
+    lints.retain(|l| !is_time_word_false_alarm(l, document.get_source()));
     lints.extend(WeatherWhether.lint(&document));
     lints.extend(ItsIts.lint(&document));
     lints.extend(YourYoure.lint(&document));
+    let mut moves = MisplacedTomorrow.lint(&document);
+    shrink_where_crowded(&mut moves, &lints);
+    lints.extend(moves);
     remove_overlaps(&mut lints);
 
     let source: Vec<char> = document.get_source().to_vec();
@@ -155,6 +162,39 @@ mod tests {
         };
         assert!(has("weather", "whether"), "missing weather->whether");
         assert!(has("quater", "quarter"), "missing quater->quarter");
+    }
+
+    #[test]
+    fn time_words_after_an_adjective_need_no_preposition() {
+        for clean in [
+            "The weather is lovely today.",
+            "The weather was awful yesterday.",
+            "The house is quiet tonight.",
+            "Class is optional tomorrow.",
+            "The store is open Sunday.",
+            "Rent is due Friday.",
+        ] {
+            assert!(issues(clean, &LintOptions::default()).is_empty(), "false positive on: {clean}");
+        }
+        // The rule itself still works.
+        for wrong in [
+            "The city is famous its beaches.",
+            "The students are interested learning.",
+            "He was angry him today.",
+        ] {
+            let found = issues(wrong, &LintOptions::default());
+            assert!(
+                found.iter().any(|i| i["message"].as_str().unwrap().contains("preposition")),
+                "missed: {wrong}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_moved_tomorrow_never_hides_a_typo() {
+        let found = issues("I will tomorrow go to the libary.", &LintOptions::default());
+        let anchors: Vec<_> = found.iter().map(|i| i["anchor_text"].as_str().unwrap()).collect();
+        assert_eq!(anchors, ["tomorrow", "libary"]);
     }
 
     #[test]

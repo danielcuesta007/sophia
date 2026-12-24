@@ -20,6 +20,21 @@ test('stays quiet on correct prose', () => {
   }
 });
 
+test('a time word after an adjective is not a missing preposition', () => {
+  for (const ok of ['The weather is lovely today.', 'The house is quiet tonight.', 'Rent is due Friday.']) {
+    assert.deepEqual(engine.lint(ok), [], ok);
+  }
+  assert.ok(engine.lint('The city is famous its beaches.').some((i) => /preposition/.test(i.message)));
+});
+
+test('a misplaced tomorrow moves to the end, and a correct one is left alone', () => {
+  const text = 'I will tomorrow go to the store.';
+  const [issue] = engine.lint(text);
+  assert.equal(text.slice(0, issue.start) + issue.replacement + text.slice(issue.end), 'I will go to the store tomorrow.');
+  assert.deepEqual(engine.lint('I will go to the store tomorrow.'), []);
+  assert.deepEqual(engine.lint('What will tomorrow bring?'), []);
+});
+
 test('offsets are UTF-16 indexes into the JS string, even after emoji', () => {
   const text = 'Hi 👋 there, the quater ended.';
   const issue = engine.lint(text).find((i) => i.anchor_text === 'quater');

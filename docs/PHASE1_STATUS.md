@@ -51,6 +51,6 @@ means it needs the agent running with Accessibility granted, which needs Daniel.
 ## Dogfood plan (blueprint §32)
 
 Start in **one app** (Notes or TextEdit, then Mail), alongside Grammarly, and keep
-a miss-list. The first two entries are already known: curated Harper misses
-`its→it's` (measured in Spike 3) and `tomorrow` placement — both fit the custom
-linter pattern in `core/sophia-core/src/confusions.rs`.
+a miss-list. The first two entries, both missed by curated Harper, are now handled:
+`its→it's` in `core/sophia-core/src/confusions.rs` and `tomorrow` placement in
+`core/sophia-core/src/placement.rs`.
