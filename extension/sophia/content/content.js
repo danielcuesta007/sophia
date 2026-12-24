@@ -14,8 +14,8 @@
  * Step 9  (next) — extract analyze() into engine/ + aiAnalyze stub
  * Step 10        — polish: keyboard focus, edge cases
  *
- * Everything runs locally. The only file read is data/quotes.json over the
- * chrome-extension:// scheme; there is no network call anywhere in here.
+ * Everything runs locally. Quotes and fonts are loaded from extension files over
+ * the chrome-extension:// scheme; there is no network call anywhere in here.
  */
 (function () {
   'use strict';
@@ -33,7 +33,7 @@
   //  children within the shadow. Nothing leaks onto the host page.
   // ─────────────────────────────────────────────────────────────────────────
   const SHADOW_CSS = `
-    @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Hanken+Grotesk:wght@400;500;600&display=swap');
+    @import url('${chrome.runtime.getURL("fonts/fonts.css")}');
 
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     :host { all: initial; display: block; }

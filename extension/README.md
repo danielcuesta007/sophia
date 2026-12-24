@@ -3,7 +3,7 @@
 A local-first writing companion for Chrome. Select text on any page and Sophia returns
 spelling and grammar fixes, better word choices, and a word-density read, in a calm
 marble-and-light panel. Everything runs on your machine: no account, no API key, no network
-calls (the one outbound request is the Google Fonts stylesheet, with system fonts as fallback).
+calls. The interface fonts are bundled locally, with system fonts as the fallback.
 
 ## Install (unpacked)
 
