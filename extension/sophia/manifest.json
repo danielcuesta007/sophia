@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Sophia",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "A local writing companion. Select text in any editable field for corrections, word choices, and density analysis — free, offline, no API.",
   "background": {
     "service_worker": "service-worker.js",
